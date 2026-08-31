@@ -49,7 +49,7 @@ def menu(state: dict, kind: str) -> None:
 
 
 def header(state: dict) -> None:
-    keys = state.get("keys") or {}
+    """Top line: what the list is currently showing."""
     bits = [f"{DIM}sort{RESET} {lib.SORT_LABEL[state['sort']]}"]
     if state.get("agents"):
         bits.append(f"{DIM}agent{RESET} {ACCENT}{'+'.join(state['agents'])}{RESET}")
@@ -60,10 +60,47 @@ def header(state: dict) -> None:
     if state.get("match"):
         bits.append(f"{DIM}content{RESET} {ACCENT}{state['match']}{RESET}")
     print("   ".join(bits))
-    print(f"{DIM}enter reopen · {keys.get('search', 'ctrl-f')} content · "
-          f"{keys.get('agent', 'ctrl-a')} agent · {keys.get('dir', 'ctrl-d')} dir · "
-          f"{keys.get('sort', 'ctrl-s')} sort · {keys.get('here', 'ctrl-t')} here · "
-          f"{keys.get('reset', 'ctrl-r')} clear · {keys.get('pager', 'ctrl-o')} transcript{RESET}")
+
+
+def brief(key: str) -> str:
+    """ctrl-f -> ^f, alt-x -> M-x; anything else is left alone."""
+    if key.startswith("ctrl-") and len(key) == 6:
+        return "^" + key[5]
+    if key.startswith("alt-") and len(key) == 5:
+        return "M-" + key[4]
+    return key
+
+
+def footer(state: dict, width: int) -> None:
+    """Bottom bar: the key hints, laid out on an even grid."""
+    keys = state.get("keys") or {}
+    hints = [
+        ("enter", "reopen"),
+        (brief(keys.get("search", "ctrl-f")), "content"),
+        (brief(keys.get("agent", "ctrl-a")), "agent"),
+        (brief(keys.get("dir", "ctrl-d")), "dir"),
+        (brief(keys.get("sort", "ctrl-s")), "sort"),
+        (brief(keys.get("here", "ctrl-t")), "here"),
+        (brief(keys.get("reset", "ctrl-r")), "clear"),
+        (brief(keys.get("pager", "ctrl-o")), "transcript"),
+    ]
+    gap = 3
+    cell = max(len(f"{key} {label}") for key, label in hints)
+    columns = min(max(1, (width + gap) // (cell + gap)), len(hints))
+    rows = -(-len(hints) // columns)
+    columns = -(-len(hints) // rows)  # even the rows out rather than orphan one
+
+    for row in range(rows):
+        line = []
+        for column in range(columns):
+            index = row * columns + column
+            if index >= len(hints):
+                break
+            key, label = hints[index]
+            # pad the whole cell so every column starts at the same offset
+            pad = "" if index == len(hints) - 1 else " " * (cell - len(key) - 1 - len(label))
+            line.append(f"{ACCENT}{key}{RESET} {DIM}{label}{RESET}{pad}")
+        print((" " * gap).join(line).rstrip())
 
 
 def main() -> int:
@@ -104,6 +141,9 @@ def main() -> int:
         return 0
     elif command == "header":
         header(state)
+        return 0
+    elif command == "footer":
+        footer(state, int(rest[0]) if rest and rest[0].isdigit() else 100)
         return 0
     elif command == "get":
         print(state.get(rest[0], "") if rest else "")

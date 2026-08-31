@@ -124,6 +124,7 @@ after that, what you last chose wins.
 | `@agent-sessions-reset-key` | `ctrl-r` | Reset to all sessions |
 | `@agent-sessions-here-key` | `ctrl-t` | Limit to the current directory |
 | `@agent-sessions-pager-key` | `ctrl-o` | Open the transcript in a pager |
+| `@agent-sessions-preview-width` | `55` | Preview pane width, as a percent of the popup |
 | `@agent-sessions-popup-width` | `90%` | Popup width |
 | `@agent-sessions-popup-height` | `80%` | Popup height |
 | `@agent-sessions-popup-title` | ` agent sessions ` | Popup title |

@@ -47,6 +47,22 @@ q_state="$(printf '%q' "$STATE")"
 start_dir="$(tmux display-message -p '#{pane_current_path}' 2>/dev/null)"
 [ -d "$start_dir" ] || start_dir="$PWD"
 
+# The key hints are laid out on a grid, so they need the width they will be
+# drawn in. fzf puts the footer under the list column only, not under the
+# preview, so that is the popup's inner width minus the preview's share.
+preview_pct="$(tmux_option "@agent-sessions-preview-width" "55")"
+case "$preview_pct" in '' | *[!0-9]*) preview_pct=55 ;; esac
+popup_width="$(tmux_option "@agent-sessions-popup-width" "90%")"
+client_width="$(tmux display-message -p '#{client_width}' 2>/dev/null)"
+case "$client_width" in '' | *[!0-9]*) client_width=100 ;; esac
+case "$popup_width" in
+*%) inner=$((client_width * ${popup_width%\%} / 100 - 4)) ;;
+*[!0-9]*) inner=$((client_width - 4)) ;;
+*) inner=$((popup_width - 4)) ;;
+esac
+list_width=$((inner * (100 - preview_pct) / 100 - 2))
+[ "$list_width" -ge 20 ] || list_width=20
+
 keys=("search=$search_key" "agent=$agent_key" "dir=$dir_key" "sort=$sort_key"
 	"here=$here_key" "reset=$reset_key" "pager=$pager_key")
 
@@ -68,13 +84,15 @@ out="$(
 		--with-nth=7 \
 		--prompt='sessions ❯ ' \
 		--header="$("$STATE_TOOL" header "$STATE")" \
+		--footer="$("$STATE_TOOL" footer "$STATE" "$list_width")" \
+		--footer-border=line \
 		--no-multi \
 		--reverse \
 		--info=inline \
 		--border=none \
 		--expect="$pager_key" \
 		--preview="$PREVIEW {1} {2} {3} {6}" \
-		--preview-window='right:55%:wrap' \
+		--preview-window="right:${preview_pct}%:wrap" \
 		--bind="${search_key}:execute-silent($STATE_TOOL set-match $q_state {q})+$reload+clear-query+$rehead" \
 		--bind="${agent_key}:execute($FILTER $q_state agents)+$reload+$rehead" \
 		--bind="${dir_key}:execute($FILTER $q_state dirs)+$reload+$rehead" \
