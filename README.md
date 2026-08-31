@@ -13,13 +13,21 @@ five sort orders, compose on top of that.
 ```
 ┌ agent sessions ───────────────────────────────────────────────────────────┐
 │ content ❯                                    │ claude · 2m ago · 808KB    │
-│ claude   2m  tmux-plugin-a0     ~/tmux-plugin │                            │
-│ codex    2d  Allow resizing…    ~/projects/lc │ matches for catppuccin     │
-│ codex    3d  fix                ~/projects/lc │                            │
-│ claude   4d  find me session…   ~             │ you · the catppuccin theme │
-│                                     35/35     │ agent · Reading the config │
+│ sort largest first   agent codex   content … │                            │
+│ claude   2m  tmux-plugin-a0     ~/tmux-plugin │ matches for catppuccin     │
+│ codex    2d  Allow resizing…    ~/projects/lc │                            │
+│ codex    3d  fix                ~/projects/lc │ you · the catppuccin theme │
+│ claude   4d  find me session…   ~             │ agent · Reading the config │
+│                                     35/35     │                            │
+│ ──────────────────────────────────────────── │                            │
+│ enter reopen    ^f content      ^a agent     │                            │
+│ ^d dir          ^s sort         ^t here      │                            │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
+
+What the list is showing sits at the top, under the prompt. The key hints sit
+at the bottom behind a rule, laid out on an even grid that reflows to the width
+of the list column — so they line up instead of running off the edge.
 
 ## Requires
 
