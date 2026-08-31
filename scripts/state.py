@@ -75,6 +75,15 @@ def main() -> int:
     if command == "init":
         state = dict(lib.DEFAULT_STATE)
         state["keys"] = dict(pair.split("=", 1) for pair in rest if "=" in pair)
+    elif command == "reopen":
+        # keep remembered filters, refresh the key hints, and drop the content
+        # query: reviving it would make every popup pay a full ripgrep pass
+        # before it could draw.
+        state["keys"] = dict(pair.split("=", 1) for pair in rest if "=" in pair)
+        state["match"] = ""
+    elif command == "path":
+        print(lib.state_path())
+        return 0
     elif command == "reset":
         keys = state.get("keys", {})
         state = dict(lib.DEFAULT_STATE)

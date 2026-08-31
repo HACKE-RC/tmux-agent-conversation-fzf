@@ -31,21 +31,32 @@ reset_key="$(tmux_option "@agent-sessions-reset-key" "ctrl-r")"
 pager_key="$(tmux_option "@agent-sessions-pager-key" "ctrl-o")"
 scope="$(tmux_option "@agent-sessions-scope" "all")"
 sort_mode="$(tmux_option "@agent-sessions-sort" "recent")"
+remember="$(tmux_option "@agent-sessions-remember" "on")"
 
 # Filters and sort live in a state file whose path is baked into the bindings,
-# so every key mutates the same settings and the list reloads from them.
-STATE="$(mktemp -t agent-sessions-state.XXXXXX)"
-trap 'rm -f "$STATE"' EXIT
+# so every key mutates the same settings and the list reloads from them. That
+# file is persistent by default, which is what carries filters between popups.
+if [ "$remember" = "on" ]; then
+	STATE="$("$STATE_TOOL" path -)"
+else
+	STATE="$(mktemp -t agent-sessions-state.XXXXXX)"
+	trap 'rm -f "$STATE"' EXIT
+fi
 q_state="$(printf '%q' "$STATE")"
 
 start_dir="$(tmux display-message -p '#{pane_current_path}' 2>/dev/null)"
 [ -d "$start_dir" ] || start_dir="$PWD"
 
-"$STATE_TOOL" init "$STATE" \
-	"search=$search_key" "agent=$agent_key" "dir=$dir_key" "sort=$sort_key" \
-	"here=$here_key" "reset=$reset_key" "pager=$pager_key"
-"$STATE_TOOL" set-sort "$STATE" "$sort_mode"
-[ "$scope" = "dir" ] && "$STATE_TOOL" set-dirs "$STATE" "$start_dir"
+keys=("search=$search_key" "agent=$agent_key" "dir=$dir_key" "sort=$sort_key"
+	"here=$here_key" "reset=$reset_key" "pager=$pager_key")
+
+if [ -f "$STATE" ]; then
+	"$STATE_TOOL" reopen "$STATE" "${keys[@]}"
+else
+	"$STATE_TOOL" init "$STATE" "${keys[@]}"
+	"$STATE_TOOL" set-sort "$STATE" "$sort_mode"
+	[ "$scope" = "dir" ] && "$STATE_TOOL" set-dirs "$STATE" "$start_dir"
+fi
 
 reload="reload($LIST --state $q_state)"
 rehead="transform-header($STATE_TOOL header $q_state)"

@@ -23,6 +23,12 @@ SORT_LABEL = {
 DEFAULT_STATE = {"agents": [], "dirs": [], "sort": "recent", "match": "", "keys": {}}
 
 
+def state_path() -> str:
+    """Where remembered filters live between popups."""
+    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(base, "tmux-agent-sessions", "state.json")
+
+
 # ------------------------------------------------------------------ sessions
 
 def sessions() -> list[dict]:
@@ -54,6 +60,7 @@ def load_state(path: str | None) -> dict:
 
 
 def save_state(path: str, state: dict) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     tmp = f"{path}.{os.getpid()}"
     with open(tmp, "w") as handle:
         json.dump(state, handle)

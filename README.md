@@ -86,17 +86,36 @@ keystrokes away; it lists directories newest-session-first.
 | `title` | Title, A–Z |
 | `dir` | Grouped by directory, newest first inside each |
 
-Filters live in a temporary state file for the life of the popup. Closing the
-picker forgets them; `@agent-sessions-scope` and `@agent-sessions-sort` set
-where each popup starts.
+### What is remembered
+
+Your agent filter, directory filter and sort order persist between popups and
+across restarts, kept in:
+
+```text
+$XDG_STATE_HOME/tmux-agent-sessions/state.json   (~/.local/state/… by default)
+```
+
+Close the picker with the list narrowed to `codex` in `~/projects/lc`, sorted
+largest-first, and that is how it opens next time. `ctrl-r` clears the filters,
+and that sticks too.
+
+The **content search does not persist**. Reviving it would make every popup
+rerun a full ripgrep pass — seconds of delay — before it could draw a single
+row, so `ctrl-f` is a one-shot query each time the picker opens.
+
+`@agent-sessions-remember off` makes everything ephemeral instead, as it was
+before. `@agent-sessions-scope` and `@agent-sessions-sort` seed a *fresh* state
+file, so they apply on first run and whenever the state file is missing —
+after that, what you last chose wins.
 
 ## Options
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | `@agent-sessions-key` | `a` | Key bound in the prefix table |
-| `@agent-sessions-scope` | `all` | `all`, or `dir` to open scoped to the current directory |
-| `@agent-sessions-sort` | `recent` | Starting sort: `recent`, `oldest`, `size`, `title`, `dir` |
+| `@agent-sessions-scope` | `all` | Scope for a fresh state file: `all`, or `dir` for the current directory |
+| `@agent-sessions-sort` | `recent` | Sort for a fresh state file: `recent`, `oldest`, `size`, `title`, `dir` |
+| `@agent-sessions-remember` | `on` | Keep filters and sort between popups; `off` forgets them on close |
 | `@agent-sessions-reuse` | `on` | Jump to an existing window for a session instead of resuming twice |
 | `@agent-sessions-search-key` | `ctrl-f` | Content search |
 | `@agent-sessions-agent-key` | `ctrl-a` | Agent filter menu |
