@@ -7,7 +7,8 @@ working directory.
 
 Titles are searched as you type. `ctrl-f` searches the *contents* of every
 transcript instead, so you can find the session where you discussed a thing
-without remembering what it was called.
+without remembering what it was called. Filters for agent and directory, and
+five sort orders, compose on top of that.
 
 ```
 ┌ agent sessions ───────────────────────────────────────────────────────────┐
@@ -47,8 +48,11 @@ Inside the picker:
 | --- | --- |
 | `enter` | Reopen the session in a new window |
 | `ctrl-f` | Search transcript *contents* for what you typed |
+| `ctrl-a` | Filter by agent, from a menu with session counts |
+| `ctrl-d` | Filter by directory, from a searchable menu |
+| `ctrl-s` | Cycle the sort order |
 | `ctrl-t` | Limit the list to the current pane's directory |
-| `ctrl-r` | Back to every session |
+| `ctrl-r` | Clear every filter and go back to all sessions |
 | `ctrl-o` | Open the raw transcript in a pager instead of resuming |
 | `esc` | Close without opening anything |
 
@@ -56,14 +60,48 @@ Typing filters on agent, title, and directory. `ctrl-f` reruns the search over
 transcript bodies and keeps the query alive in the preview, which highlights
 where each session matched.
 
+## Filtering and sorting
+
+Every filter composes — agent, directory and content search apply together, and
+the header shows what is currently active:
+
+```
+sort largest first   agent codex+claude   dir ~/projects/lc   content catppuccin
+```
+
+`ctrl-a` and `ctrl-d` open a menu listing what actually exists in your session
+store, each with a count. `tab` marks several, `enter` applies, `esc` keeps
+what you had. The first entry, *everything*, clears that filter.
+
+The directory menu is searchable, so a project with a long path is a few
+keystrokes away; it lists directories newest-session-first.
+
+`ctrl-s` cycles the sort order:
+
+| Order | Meaning |
+| --- | --- |
+| `recent` | Last opened, newest first (default) |
+| `oldest` | Last opened, oldest first |
+| `size` | Largest transcript first — the column switches to show sizes |
+| `title` | Title, A–Z |
+| `dir` | Grouped by directory, newest first inside each |
+
+Filters live in a temporary state file for the life of the popup. Closing the
+picker forgets them; `@agent-sessions-scope` and `@agent-sessions-sort` set
+where each popup starts.
+
 ## Options
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | `@agent-sessions-key` | `a` | Key bound in the prefix table |
 | `@agent-sessions-scope` | `all` | `all`, or `dir` to open scoped to the current directory |
+| `@agent-sessions-sort` | `recent` | Starting sort: `recent`, `oldest`, `size`, `title`, `dir` |
 | `@agent-sessions-reuse` | `on` | Jump to an existing window for a session instead of resuming twice |
 | `@agent-sessions-search-key` | `ctrl-f` | Content search |
+| `@agent-sessions-agent-key` | `ctrl-a` | Agent filter menu |
+| `@agent-sessions-dir-key` | `ctrl-d` | Directory filter menu |
+| `@agent-sessions-sort-key` | `ctrl-s` | Cycle sort order |
 | `@agent-sessions-reset-key` | `ctrl-r` | Reset to all sessions |
 | `@agent-sessions-here-key` | `ctrl-t` | Limit to the current directory |
 | `@agent-sessions-pager-key` | `ctrl-o` | Open the transcript in a pager |

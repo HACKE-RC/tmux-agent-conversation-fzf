@@ -8,6 +8,8 @@ CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CURRENT_DIR/helpers.sh"
 
 LIST="$CURRENT_DIR/list.py"
+STATE_TOOL="$CURRENT_DIR/state.py"
+FILTER="$CURRENT_DIR/filter.sh"
 PREVIEW="$CURRENT_DIR/preview.py"
 OPEN="$CURRENT_DIR/open.sh"
 
@@ -21,30 +23,40 @@ command -v lc >/dev/null 2>&1 ||
 	die "lc is not on PATH — install it with: uv tool install list-coding-agents"
 
 search_key="$(tmux_option "@agent-sessions-search-key" "ctrl-f")"
-reset_key="$(tmux_option "@agent-sessions-reset-key" "ctrl-r")"
+agent_key="$(tmux_option "@agent-sessions-agent-key" "ctrl-a")"
+dir_key="$(tmux_option "@agent-sessions-dir-key" "ctrl-d")"
+sort_key="$(tmux_option "@agent-sessions-sort-key" "ctrl-s")"
 here_key="$(tmux_option "@agent-sessions-here-key" "ctrl-t")"
+reset_key="$(tmux_option "@agent-sessions-reset-key" "ctrl-r")"
 pager_key="$(tmux_option "@agent-sessions-pager-key" "ctrl-o")"
 scope="$(tmux_option "@agent-sessions-scope" "all")"
+sort_mode="$(tmux_option "@agent-sessions-sort" "recent")"
+
+# Filters and sort live in a state file whose path is baked into the bindings,
+# so every key mutates the same settings and the list reloads from them.
+STATE="$(mktemp -t agent-sessions-state.XXXXXX)"
+trap 'rm -f "$STATE"' EXIT
+q_state="$(printf '%q' "$STATE")"
 
 start_dir="$(tmux display-message -p '#{pane_current_path}' 2>/dev/null)"
 [ -d "$start_dir" ] || start_dir="$PWD"
 
-initial=("$LIST")
-prompt='sessions ❯ '
-if [ "$scope" = "dir" ]; then
-	initial=("$LIST" --cwd "$start_dir")
-	prompt='here ❯ '
-fi
+"$STATE_TOOL" init "$STATE" \
+	"search=$search_key" "agent=$agent_key" "dir=$dir_key" "sort=$sort_key" \
+	"here=$here_key" "reset=$reset_key" "pager=$pager_key"
+"$STATE_TOOL" set-sort "$STATE" "$sort_mode"
+[ "$scope" = "dir" ] && "$STATE_TOOL" set-dirs "$STATE" "$start_dir"
 
-header="enter: reopen   ${search_key}: search contents   ${here_key}: this dir   ${reset_key}: all   ${pager_key}: transcript"
+reload="reload($LIST --state $q_state)"
+rehead="transform-header($STATE_TOOL header $q_state)"
 
 out="$(
-	"${initial[@]}" | fzf \
+	"$LIST" --state "$STATE" | fzf \
 		--ansi \
 		--delimiter='\t' \
 		--with-nth=7 \
-		--prompt="$prompt" \
-		--header="$header" \
+		--prompt='sessions ❯ ' \
+		--header="$("$STATE_TOOL" header "$STATE")" \
 		--no-multi \
 		--reverse \
 		--info=inline \
@@ -52,9 +64,12 @@ out="$(
 		--expect="$pager_key" \
 		--preview="$PREVIEW {1} {2} {3} {6}" \
 		--preview-window='right:55%:wrap' \
-		--bind="${search_key}:reload($LIST --match {q})+clear-query+change-prompt(content ❯ )" \
-		--bind="${reset_key}:reload($LIST)+clear-query+change-prompt(sessions ❯ )" \
-		--bind="${here_key}:reload($LIST --cwd $(printf '%q' "$start_dir"))+clear-query+change-prompt(here ❯ )"
+		--bind="${search_key}:execute-silent($STATE_TOOL set-match $q_state {q})+$reload+clear-query+$rehead" \
+		--bind="${agent_key}:execute($FILTER $q_state agents)+$reload+$rehead" \
+		--bind="${dir_key}:execute($FILTER $q_state dirs)+$reload+$rehead" \
+		--bind="${sort_key}:execute-silent($STATE_TOOL cycle-sort $q_state)+$reload+$rehead" \
+		--bind="${here_key}:execute-silent($STATE_TOOL set-dirs $q_state $(printf '%q' "$start_dir"))+$reload+$rehead" \
+		--bind="${reset_key}:execute-silent($STATE_TOOL reset $q_state)+$reload+clear-query+$rehead"
 )"
 [ $? -eq 0 ] || exit 0
 
